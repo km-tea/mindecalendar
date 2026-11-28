@@ -23,3 +23,25 @@ CREATE TABLE IF NOT EXISTS mood_records (
 );
 CREATE INDEX IF NOT EXISTS mood_records_date_idx ON mood_records(mood_date);
 CREATE INDEX IF NOT EXISTS students_classroom_idx ON students(classroom_id);
+
+-- v4: 하루 여러 번의 마음 기록 및 별도 상담 요청
+CREATE TABLE IF NOT EXISTS mood_entries (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+ student_id UUID NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+ recorded_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+ weather TEXT NOT NULL CHECK (weather IN ('sunny','partly_cloudy','cloudy','rain','thunder','unknown')),
+ emotions TEXT[] NOT NULL DEFAULT '{}',
+ note TEXT NOT NULL DEFAULT '',
+ self_message TEXT NOT NULL DEFAULT '',
+ share_entry BOOLEAN NOT NULL DEFAULT FALSE
+);
+CREATE INDEX IF NOT EXISTS mood_entries_student_time_idx ON mood_entries(student_id, recorded_at DESC);
+CREATE TABLE IF NOT EXISTS counseling_requests (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+ student_id UUID NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+ reason TEXT NOT NULL DEFAULT '',
+ status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','seen','closed')),
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+ seen_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS counseling_requests_status_idx ON counseling_requests(status,created_at DESC);

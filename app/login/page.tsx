@@ -123,7 +123,7 @@ export default function Login() {
           <div style={{ marginTop: 24, paddingTop: 20, borderTop: '1px solid var(--line)' }}>
             <h3 style={{ margin: '0 0 8px' }}>처음 이용하는 선생님인가요?</h3>
             <p className="muted" style={{ marginTop: 0 }}>
-              교사 가입 코드 0227로 인증한 뒤 계정을 만들 수 있어요.
+              학교에서 안내받은 교사 가입 코드를 입력해 계정을 만들 수 있어요.
             </p>
             {!showSignup ? (
               <button type="button" className="btn secondary" style={{ width: '100%' }}
@@ -135,7 +135,7 @@ export default function Login() {
                 <label className="field">
                   <span>교사 가입 코드</span>
                   <input value={signupCode} onChange={e => setSignupCode(e.target.value)}
-                    required inputMode="numeric" autoComplete="off" placeholder="가입 코드 4자리를 입력해 주세요" />
+                    required inputMode="numeric" autoComplete="off" placeholder="교사 가입 코드를 입력해 주세요" />
                 </label>
                 <label className="field">
                   <span>이메일</span>
@@ -148,9 +148,9 @@ export default function Login() {
                     required placeholder="이름을 입력해 주세요" />
                 </label>
                 <label className="field">
-                  <span>비밀번호 (10자 이상)</span>
+                  <span>비밀번호</span>
                   <input type="password" value={signupPassword} onChange={e => setSignupPassword(e.target.value)}
-                    required minLength={10} autoComplete="new-password" placeholder="10자 이상 입력해 주세요" />
+                    required autoComplete="new-password" placeholder="10자 이상 입력해 주세요" />
                 </label>
                 {signupMessage && <p className={signupDone ? 'success' : 'error'} role="status">{signupMessage}</p>}
                 {!signupDone && <button className="btn" disabled={signupBusy} style={{ width: '100%' }}>

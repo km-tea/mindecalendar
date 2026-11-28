@@ -3,7 +3,7 @@ import {z} from 'zod';
 import bcrypt from 'bcryptjs';
 import {sql} from '@/lib/db';
 import {requireUser} from '@/lib/auth';
-const schema=z.object({classroomId:z.string().uuid(),students:z.array(z.object({studentCode:z.string().min(2).max(30),displayName:z.string().min(1).max(40),password:z.string().min(6).max(100)})).min(1).max(100)});
+const schema=z.object({classroomId:z.string().uuid(),students:z.array(z.object({studentCode:z.string().min(2).max(30),displayName:z.string().min(1).max(40),password:z.string().min(1).max(100)})).min(1).max(100)});
 export async function POST(req:NextRequest){
  const {user,response}=await requireUser('teacher');if(response)return response;
  try{
