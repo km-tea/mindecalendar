@@ -52,19 +52,25 @@ export default function PtsStudent(){
  return <section className="panel">
   <div className="pts-steps"><span className={step===1?'on':''}>① 에너지 방향</span><span className={step===2?'on':''}>② 생활방식</span></div>
   <h2 style={{margin:'0 0 6px'}}>{ax.title}</h2>
-  <div className="pts-hint">{ax.guide}<br/>맨 위 3칸(▲)에는 <b>가장 편안한</b> 단어를, 맨 아래 3칸(▽)에는 <b>가장 편안하지 않은</b> 단어를 신중하게 놓아요.</div>
-  <div className="pts-zonebar">▲ 편안한 단어일수록 위쪽 ▲</div>
-  <PtsBoard grid={grid} colors={SHOW_BLOCK_COLORS} selected={sel&&typeof sel.from==='number'?sel.from:null} onCell={tapCell} onDropCell={i=>drag.current&&moveTo(i,drag.current)} onDragCell={i=>{drag.current={from:i,id:grid[i]!}}}/>
-  <div className="pts-zonebar bot">▽ 편안하지 않은 단어일수록 아래쪽 ▽</div>
-  <h3 style={{margin:'14px 0 6px'}}>남은 블록 {tray.length}개</h3>
-  <div className="pts-tray" onClick={e=>{if(e.target===e.currentTarget&&sel&&typeof sel.from==='number')moveTo('tray',sel)}} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();if(drag.current)moveTo('tray',drag.current)}}>
-   {tray.map(id=><Block key={id} id={id} colors={SHOW_BLOCK_COLORS} selected={sel?.from==='tray'&&sel.id===id} draggable onDragStart={()=>{drag.current={from:'tray',id}}} onClick={()=>tapTray(id)}/>)}
-   {full&&<span className="muted">모든 블록을 놓았어요 👍</span>}</div>
-  {sel&&<p className="muted" style={{marginTop:8}}>선택한 블록을 놓을 칸을 눌러 주세요. (칸에 있는 블록을 누르면 서로 바꿀 수 있고, 아래 상자를 누르면 되돌려 놓아요)</p>}
-  {msg&&<p className="error">{msg}</p>}
-  <div className="row" style={{borderBottom:0,marginTop:14}}>
-   {step===2?<button className="btn secondary" onClick={()=>{setStep(1);setSel(null)}}>← 이전</button>:<button className="btn secondary" onClick={()=>{if(confirm('검사를 그만둘까요? 지금까지 놓은 블록은 저장되지 않아요.'))setPhase('home')}}>그만하기</button>}
-   {step===1?<button className="btn" disabled={!full} onClick={()=>{setStep(2);setSel(null)}}>{full?'다음 단계로 →':`블록 ${tray.length}개를 더 놓아요`}</button>
-    :<button className="btn" disabled={!full||busy} onClick={()=>{if(confirm('제출하면 이번 달에는 바꿀 수 없어요. 제출할까요?'))submit()}}>{busy?'제출 중…':full?'제출하기':`블록 ${tray.length}개를 더 놓아요`}</button>}</div>
+  <div className="pts-hint">{ax.guide} 맨 위 3칸(▲)에는 <b>가장 편안한</b> 단어를, 맨 아래 3칸(▽)에는 <b>가장 편안하지 않은</b> 단어를 신중하게 놓아요. 블록은 끌어다 놓거나, 누른 뒤 칸을 눌러요.</div>
+  <div className="pts-split">
+   <div className="pts-left">
+    <div className="pts-zonebar">▲ 편안한 단어일수록 위쪽 ▲</div>
+    <PtsBoard grid={grid} colors={SHOW_BLOCK_COLORS} selected={sel&&typeof sel.from==='number'?sel.from:null} onCell={tapCell} onDropCell={i=>drag.current&&moveTo(i,drag.current)} onDragCell={i=>{drag.current={from:i,id:grid[i]!}}}/>
+    <div className="pts-zonebar bot">▽ 편안하지 않은 단어일수록 아래쪽 ▽</div>
+   </div>
+   <div className="pts-right">
+    <h3 style={{margin:'0 0 6px'}}>남은 블록 {tray.length}개</h3>
+    <div className="pts-tray" onClick={e=>{if(e.target===e.currentTarget&&sel&&typeof sel.from==='number')moveTo('tray',sel)}} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();if(drag.current)moveTo('tray',drag.current)}}>
+     {tray.map(id=><Block key={id} id={id} colors={SHOW_BLOCK_COLORS} selected={sel?.from==='tray'&&sel.id===id} draggable onDragStart={()=>{drag.current={from:'tray',id}}} onClick={()=>tapTray(id)}/>)}
+     {full&&<span className="muted">모든 블록을 놓았어요 👍</span>}</div>
+    {sel&&<p className="muted" style={{margin:'8px 0 0'}}>놓을 칸을 눌러 주세요. 칸에 있는 블록을 누르면 서로 바꿀 수 있고, 이 상자를 누르면 되돌려 놓아요.</p>}
+    {msg&&<p className="error">{msg}</p>}
+    <div className="row" style={{borderBottom:0,marginTop:12,padding:0}}>
+     {step===2?<button className="btn secondary" onClick={()=>{setStep(1);setSel(null)}}>← 이전</button>:<button className="btn secondary" onClick={()=>{if(confirm('검사를 그만둘까요? 지금까지 놓은 블록은 저장되지 않아요.'))setPhase('home')}}>그만하기</button>}
+     {step===1?<button className="btn" disabled={!full} onClick={()=>{setStep(2);setSel(null)}}>{full?'다음 단계로 →':`블록 ${tray.length}개를 더 놓아요`}</button>
+      :<button className="btn" disabled={!full||busy} onClick={()=>{if(confirm('제출하면 이번 달에는 바꿀 수 없어요. 제출할까요?'))submit()}}>{busy?'제출 중…':full?'제출하기':`블록 ${tray.length}개를 더 놓아요`}</button>}</div>
+   </div>
+  </div>
  </section>;
 }

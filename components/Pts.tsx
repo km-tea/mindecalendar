@@ -18,7 +18,7 @@ export function PtsBoard({grid,colors=true,selected=null,onCell,onDropCell,onDra
 }
 
 /* ───────── 결과 좌표 (PTS 도형심리 탐색 결과 그래프) ───────── */
-export function PtsChart({x,y}:{x:number;y:number}){
+export function PtsChart({x,y,trail,selectedN}:{x:number;y:number;trail?:{x:number;y:number;n:number}[];selectedN?:number}){
  const C={x:210,y:170},U=4; // 1점 = 4px, ±30점
  const px=C.x+x*U,py=C.y-y*U;
  const ticks=[10,20,30];
@@ -33,7 +33,10 @@ export function PtsChart({x,y}:{x:number;y:number}){
    <text x="378" y={C.y-2} fontSize="12" fontWeight="700" textAnchor="middle">계획</text><text x="378" y={C.y+11} fontSize="9" fill="#666" textAnchor="middle">proJect</text></g>
   <g fontSize="9" fontWeight="700"><text x="60" y="52" fill="#e5532d" textAnchor="middle">적응성 Adaptability</text><text x="360" y="52" fill="#d12a2a" textAnchor="middle">임무 Mission</text>
    <text x="60" y="322" fill="#2e9b57" textAnchor="middle">참여 Involvement</text><text x="360" y="322" fill="#2f6fd0" textAnchor="middle">일관성 Consistency</text></g>
-  <circle cx={px} cy={py} r="6" fill="#e0262d" stroke="#fff" strokeWidth="1.5"/>
+  {trail&&trail.length>0?<g>
+   {trail.length>1&&<polyline points={trail.map(t=>`${C.x+t.x*U},${C.y-t.y*U}`).join(' ')} fill="none" stroke="#7f93c9" strokeWidth="1.5" strokeDasharray="4 3"/>}
+   {trail.map(t=>{const on=t.n===selectedN;return <g key={t.n}><circle cx={C.x+t.x*U} cy={C.y-t.y*U} r={on?9:8} fill={on?'#e0262d':'#5b7fd6'} stroke="#fff" strokeWidth="1.5"/><text x={C.x+t.x*U} y={C.y-t.y*U+3} fontSize="9" fontWeight="700" fill="#fff" textAnchor="middle">{t.n}</text></g>})}</g>
+  :<circle cx={px} cy={py} r="6" fill="#e0262d" stroke="#fff" strokeWidth="1.5"/>}
  </svg>;
 }
 

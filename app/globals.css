@@ -90,3 +90,12 @@
 .pts-pdfhost{position:fixed;left:-12000px;top:0;pointer-events:none}
 @media(max-width:560px){.pts-board{--cw:60px;--ch:40px;gap:3px}.pts-row{gap:3px}.pts-block{font-size:11px}.pts-axis-body{grid-template-columns:1fr}.pts-sheet{padding:12px}}
 .pts-board:not(.lg) .pts-block{font-size:10.5px;letter-spacing:-.03em;padding:2px 2px}.pts-tray .muted{grid-column:1/-1}
+/* 검사 화면: 왼쪽 표(마름모) · 오른쪽 블록 목록 */
+.pts-split{display:grid;gap:14px}
+@media(min-width:900px){
+ .pts-split{grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:start}
+ .pts-split .pts-board:not(.lg){--cw:74px;--ch:40px}.pts-split .pts-board .pts-block{font-size:12px}
+ .pts-right{position:sticky;top:8px;max-height:calc(100vh - 24px);overflow:auto}
+ .pts-right .pts-tray{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
+ .pts-left .pts-zonebar{margin:0}
+}
