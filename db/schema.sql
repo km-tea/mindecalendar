@@ -73,3 +73,22 @@ CREATE TABLE IF NOT EXISTS cheers (
  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS cheers_to_idx ON cheers(to_student_id, created_at DESC);
+
+-- PTS 도형심리검사 (월 1회, 교사가 중간에 다시 열 수 있음)
+CREATE TABLE IF NOT EXISTS pts_results (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+ student_id UUID NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+ month TEXT NOT NULL,
+ axis1 JSONB NOT NULL,
+ axis2 JSONB NOT NULL,
+ result JSONB NOT NULL,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS pts_results_student_idx ON pts_results(student_id, created_at DESC);
+CREATE TABLE IF NOT EXISTS pts_unlocks (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+ student_id UUID NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+ used_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS pts_unlocks_student_idx ON pts_unlocks(student_id) WHERE used_at IS NULL;

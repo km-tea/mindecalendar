@@ -7,7 +7,7 @@ export async function GET(){
  const {user,response}=await requireUser('student'); if(response)return response;
  const rows=await sql`
   SELECT s.id,s.display_name,s.village_name,s.village_theme,s.village_items,s.character_type,s.village_public,
-   (SELECT COUNT(*)::int FROM mood_entries WHERE student_id=s.id) AS record_count,
+   (SELECT COALESCE(SUM(LEAST(c,2)),0)::int FROM (SELECT COUNT(*) AS c FROM mood_entries WHERE student_id=s.id GROUP BY (recorded_at AT TIME ZONE 'Asia/Seoul')::date) d) AS record_count,
    (SELECT json_build_object('weather',e.weather,'note',e.note) FROM mood_entries e
      WHERE e.student_id=s.id AND e.share_entry=TRUE
        AND (e.recorded_at AT TIME ZONE 'Asia/Seoul')::date=(NOW() AT TIME ZONE 'Asia/Seoul')::date

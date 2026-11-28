@@ -6,7 +6,7 @@ const themes=['spring','forest','ocean'] as const;
 const items=['tree','flower','house','bench','pond','bird','butterfly','rabbit','sun','cloud'] as const;
 export async function GET(){
  const {user,response}=await requireUser('student'); if(response)return response;
- const rows=await sql`SELECT id,village_name,village_theme,village_items,share_calendar,village_public,character_type,(SELECT COUNT(*)::int FROM mood_entries WHERE student_id=${user!.id}) AS record_count FROM students WHERE id=${user!.id}`;
+ const rows=await sql`SELECT id,village_name,village_theme,village_items,share_calendar,village_public,character_type,(SELECT COALESCE(SUM(LEAST(c,2)),0)::int FROM (SELECT COUNT(*) AS c FROM mood_entries WHERE student_id=${user!.id} GROUP BY (recorded_at AT TIME ZONE 'Asia/Seoul')::date) d) AS record_count FROM students WHERE id=${user!.id}`;
  return NextResponse.json(rows[0]||{});
 }
 export async function POST(req:NextRequest){

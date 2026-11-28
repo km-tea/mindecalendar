@@ -10,7 +10,7 @@ export async function GET(req:NextRequest){
  if(!ok.length)return NextResponse.json({error:'학급을 찾을 수 없습니다.'},{status:404});
  const rows=await sql`
   SELECT s.id,s.display_name,s.village_name,s.village_theme,s.village_items,s.character_type,s.village_public,
-   (SELECT COUNT(*)::int FROM mood_entries WHERE student_id=s.id) AS record_count,
+   (SELECT COALESCE(SUM(LEAST(c,2)),0)::int FROM (SELECT COUNT(*) AS c FROM mood_entries WHERE student_id=s.id GROUP BY (recorded_at AT TIME ZONE 'Asia/Seoul')::date) d) AS record_count,
    (SELECT json_build_object('weather',e.weather,'note',e.note,'emotions',e.emotions,'self_message',e.self_message,'recorded_at',e.recorded_at) FROM mood_entries e
      WHERE e.student_id=s.id AND (e.recorded_at AT TIME ZONE 'Asia/Seoul')::date=(NOW() AT TIME ZONE 'Asia/Seoul')::date
      ORDER BY e.recorded_at DESC LIMIT 1) AS today_entry

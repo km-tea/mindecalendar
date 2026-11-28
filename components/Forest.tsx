@@ -1,6 +1,6 @@
 'use client';
 import {useId,useState} from 'react';
-import {CHARACTER_TYPES,MAX_STAGE,EVOLVE_EVERY,charImg,charName,stageOf,untilNext} from '@/lib/characters';
+import {CHARACTER_TYPES,MAX_STAGE,DAILY_RECORD_LIMIT,levelProgress,charImg,charName,stageOf,untilNext} from '@/lib/characters';
 
 export type Villager={id:string;display_name:string;village_name?:string|null;village_theme?:string|null;village_items?:string[]|null;character_type?:string|null;village_public?:boolean;record_count?:number;me?:boolean;shared_today?:{weather:string;note?:string}|null;today_entry?:{weather:string;note?:string;emotions?:string[];self_message?:string;recorded_at?:string}|null};
 export const WEATHER:Record<string,{emoji:string;name:string;desc:string}>={sunny:{emoji:'☀️',name:'맑음',desc:'햇살처럼 환해요'},partly_cloudy:{emoji:'🌤️',name:'구름 조금',desc:'여러 마음이 함께 있어요'},cloudy:{emoji:'☁️',name:'흐림',desc:'마음이 조금 무거워요'},rain:{emoji:'🌧️',name:'비',desc:'토닥임이 필요해요'},thunder:{emoji:'⛈️',name:'천둥',desc:'마음이 크게 출렁여요'},unknown:{emoji:'❔',name:'아직 몰라요',desc:'천천히 알아갈래요'}};
@@ -130,7 +130,7 @@ export function VisitView({v,onBack,teacher=false,onResetCharacter,onSendCheer,c
 export function CharacterPicker({onPick}:{onPick:(type:string)=>Promise<void>|void}){
  const [sel,setSel]=useState('');const [busy,setBusy]=useState(false);
  return <section className="panel fx-picker"><div className="fx-eyebrow">FIRST FRIEND · 첫 번째 친구</div><h2 className="fx-h">마음 숲에서 함께할 친구를 골라요</h2>
-  <p className="fx-sub">마음을 {EVOLVE_EVERY}번 기록할 때마다 친구가 한 단계씩 자라요. 처음 고른 친구와 계속 함께하니 천천히 골라 보세요.</p>
+  <p className="fx-sub">마음을 꾸준히 기록하면 친구가 한 단계씩 자라요. (Lv.1~3은 30번, Lv.4~6은 40번, Lv.7~8은 50번씩, 하루 {DAILY_RECORD_LIMIT}번까지 인정돼요.) 처음 고른 친구와 계속 함께하니 천천히 골라 보세요.</p>
   <div className="fx-pick-grid">{CHARACTER_TYPES.map(c=><button type="button" key={c.id} className={'fx-pick '+(sel===c.id?'on':'')} onClick={()=>setSel(c.id)}><img src={charImg(c.id,1)} alt={c.name}/><strong>{c.name}</strong><small>{c.desc}</small></button>)}</div>
   <button type="button" className="btn" disabled={!sel||busy} onClick={async()=>{setBusy(true);try{await onPick(sel)}finally{setBusy(false)}}}>{sel?`${CHARACTER_TYPES.find(c=>c.id===sel)?.name}와(과) 함께할래요`:'친구를 골라 주세요'}</button></section>;
 }
@@ -138,8 +138,8 @@ export function CharacterPicker({onPick}:{onPick:(type:string)=>Promise<void>|vo
 /* ───────── 진화 현황 ───────── */
 export function EvolutionPanel({type,count}:{type:string;count:number}){
  const stage=stageOf(count);const left=untilNext(count);
- return <div className="fx-evo"><div className="row" style={{borderBottom:0,padding:'0 0 8px'}}><strong>{charName(type)} · Lv.{stage}{stage>=MAX_STAGE&&' (최고 단계)'}</strong><span className="muted">마음 기록 {count}회</span></div>
-  <div className="fx-bar"><div style={{width:`${left===null?100:((count%EVOLVE_EVERY)/EVOLVE_EVERY)*100}%`}}/></div>
+ return <div className="fx-evo"><div className="row" style={{borderBottom:0,padding:'0 0 8px'}}><strong>{charName(type)} · Lv.{stage}{stage>=MAX_STAGE&&' (최고 단계)'}</strong><span className="muted">인정된 마음 기록 {count}회</span></div>
+  <div className="fx-bar"><div style={{width:`${levelProgress(count)*100}%`}}/></div>
   <p className="muted">{left===null?'모든 단계로 자랐어요! 대단해요 🎉':`다음 진화까지 마음 기록 ${left}번 남았어요.`}</p>
   <div className="fx-stages">{Array.from({length:MAX_STAGE},(_,i)=>i+1).map(n=><div key={n} className={'fx-stage '+(n<=stage?'on':'')+(n===stage?' now':'')}><img src={charImg(type,n)} alt={`Lv.${n}`}/><small>Lv.{n}</small></div>)}</div></div>;
 }
