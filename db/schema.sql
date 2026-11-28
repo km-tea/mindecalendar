@@ -45,3 +45,10 @@ CREATE TABLE IF NOT EXISTS counseling_requests (
  seen_at TIMESTAMPTZ
 );
 CREATE INDEX IF NOT EXISTS counseling_requests_status_idx ON counseling_requests(status,created_at DESC);
+
+
+-- 기본 기능 확장: 다중 마음 기록과 교사 상담 기록
+CREATE TABLE IF NOT EXISTS counseling_notes (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), student_id UUID NOT NULL REFERENCES students(id) ON DELETE CASCADE, teacher_id UUID NOT NULL REFERENCES teachers(id) ON DELETE CASCADE, content TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
+CREATE INDEX IF NOT EXISTS counseling_notes_student_time_idx ON counseling_notes(student_id, created_at DESC);
+-- 기존 기록 이전(중복 실행 가능)
+INSERT INTO mood_entries(student_id, recorded_at, weather, emotions, note, self_message, share_entry) SELECT mr.student_id, (mr.mood_date::timestamp + TIME '12:00'), mr.weather, mr.emotions, mr.note, mr.self_message, mr.share_today FROM mood_records mr WHERE NOT EXISTS (SELECT 1 FROM mood_entries me WHERE me.student_id=mr.student_id AND me.recorded_at::date=mr.mood_date);
