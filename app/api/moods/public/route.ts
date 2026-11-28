@@ -1,0 +1,3 @@
+import {NextRequest,NextResponse} from 'next/server';import {z} from 'zod';import {sql} from '@/lib/db';import {requireUser} from '@/lib/auth';
+export async function GET(){const {user,response}=await requireUser('student');if(response)return response;const r=await sql`SELECT share_calendar FROM students WHERE id=${user!.id}`;return NextResponse.json({enabled:r[0]?.share_calendar||false})}
+export async function POST(req:NextRequest){const {user,response}=await requireUser('student');if(response)return response;try{const p=z.object({enabled:z.boolean()}).parse(await req.json());await sql`UPDATE students SET share_calendar=${p.enabled} WHERE id=${user!.id}`;return NextResponse.json({ok:true})}catch{return NextResponse.json({error:'공개 설정을 바꾸지 못했습니다.'},{status:400})}}
