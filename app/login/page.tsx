@@ -150,7 +150,7 @@ export default function Login() {
                 <label className="field">
                   <span>비밀번호</span>
                   <input type="password" value={signupPassword} onChange={e => setSignupPassword(e.target.value)}
-                    required autoComplete="new-password" placeholder="10자 이상 입력해 주세요" />
+                    required autoComplete="new-password" placeholder="비밀번호를 입력해 주세요" />
                 </label>
                 {signupMessage && <p className={signupDone ? 'success' : 'error'} role="status">{signupMessage}</p>}
                 {!signupDone && <button className="btn" disabled={signupBusy} style={{ width: '100%' }}>

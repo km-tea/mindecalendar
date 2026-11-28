@@ -52,3 +52,10 @@ CREATE TABLE IF NOT EXISTS counseling_notes (id UUID PRIMARY KEY DEFAULT gen_ran
 CREATE INDEX IF NOT EXISTS counseling_notes_student_time_idx ON counseling_notes(student_id, created_at DESC);
 -- 기존 기록 이전(중복 실행 가능)
 INSERT INTO mood_entries(student_id, recorded_at, weather, emotions, note, self_message, share_entry) SELECT mr.student_id, (mr.mood_date::timestamp + TIME '12:00'), mr.weather, mr.emotions, mr.note, mr.self_message, mr.share_today FROM mood_records mr WHERE NOT EXISTS (SELECT 1 FROM mood_entries me WHERE me.student_id=mr.student_id AND me.recorded_at::date=mr.mood_date);
+
+
+-- 마음 숲 마을 설정(기본 비공개)
+ALTER TABLE students ADD COLUMN IF NOT EXISTS village_name TEXT NOT NULL DEFAULT '나의 마음 숲';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS village_theme TEXT NOT NULL DEFAULT 'spring';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS village_items JSONB NOT NULL DEFAULT '["tree","flower","bird"]'::jsonb;
+ALTER TABLE students ADD COLUMN IF NOT EXISTS share_calendar BOOLEAN NOT NULL DEFAULT FALSE;
