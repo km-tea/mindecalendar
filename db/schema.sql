@@ -59,3 +59,17 @@ ALTER TABLE students ADD COLUMN IF NOT EXISTS village_name TEXT NOT NULL DEFAULT
 ALTER TABLE students ADD COLUMN IF NOT EXISTS village_theme TEXT NOT NULL DEFAULT 'spring';
 ALTER TABLE students ADD COLUMN IF NOT EXISTS village_items JSONB NOT NULL DEFAULT '["tree","flower","bird"]'::jsonb;
 ALTER TABLE students ADD COLUMN IF NOT EXISTS share_calendar BOOLEAN NOT NULL DEFAULT FALSE;
+
+-- 마음 숲 캐릭터 (처음 한 번 선택, 진화 단계는 마음 기록 횟수로 계산)
+ALTER TABLE students ADD COLUMN IF NOT EXISTS character_type TEXT;
+
+-- 마음 숲(집) 공개 선택 (기본 비공개) 및 친구 응원 방명록
+ALTER TABLE students ADD COLUMN IF NOT EXISTS village_public BOOLEAN NOT NULL DEFAULT FALSE;
+CREATE TABLE IF NOT EXISTS cheers (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+ from_student_id UUID NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+ to_student_id UUID NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+ message TEXT NOT NULL,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS cheers_to_idx ON cheers(to_student_id, created_at DESC);
