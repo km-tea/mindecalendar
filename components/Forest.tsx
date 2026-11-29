@@ -1,8 +1,11 @@
 'use client';
-import {useId,useState} from 'react';
+import {useId,useState,type ReactNode} from 'react';
+import {PlantSvg} from '@/components/GardenArt';
+import {SEED_BY_ID,stageOfPlant} from '@/lib/garden';
 import {CHARACTER_TYPES,MAX_STAGE,DAILY_RECORD_LIMIT,levelProgress,charImg,charName,stageOf,untilNext} from '@/lib/characters';
 
-export type Villager={id:string;display_name:string;village_name?:string|null;village_theme?:string|null;village_items?:string[]|null;character_type?:string|null;village_public?:boolean;record_count?:number;me?:boolean;shared_today?:{weather:string;note?:string}|null;today_entry?:{weather:string;note?:string;emotions?:string[];self_message?:string;recorded_at?:string}|null};
+export type GardenPlant={seed_type:string;growth:number};
+export type Villager={id:string;plants?:GardenPlant[]|null;display_name:string;village_name?:string|null;village_theme?:string|null;village_items?:string[]|null;character_type?:string|null;village_public?:boolean;record_count?:number;me?:boolean;shared_today?:{weather:string;note?:string}|null;today_entry?:{weather:string;note?:string;emotions?:string[];self_message?:string;recorded_at?:string}|null};
 export const WEATHER:Record<string,{emoji:string;name:string;desc:string}>={sunny:{emoji:'☀️',name:'맑음',desc:'햇살처럼 환해요'},partly_cloudy:{emoji:'🌤️',name:'구름 조금',desc:'여러 마음이 함께 있어요'},cloudy:{emoji:'☁️',name:'흐림',desc:'마음이 조금 무거워요'},rain:{emoji:'🌧️',name:'비',desc:'토닥임이 필요해요'},thunder:{emoji:'⛈️',name:'천둥',desc:'마음이 크게 출렁여요'},unknown:{emoji:'❔',name:'아직 몰라요',desc:'천천히 알아갈래요'}};
 export const ITEM_LABELS:[string,string][]=[['tree','🌳 나무'],['flower','🌼 꽃'],['house','🏡 작은 집'],['bench','🪑 벤치'],['pond','💧 연못'],['bird','🐦 새'],['butterfly','🦋 나비'],['rabbit','🐰 토끼'],['sun','☀️ 해'],['cloud','☁️ 구름']];
 const ROOFS=['#bf9a8a','#8bbd9f','#8aa9c0','#c08a9a','#d3b074','#9b8cc4','#d98f7a','#7fb7b0'];
@@ -37,7 +40,7 @@ const PAL:Record<string,{sky:[string,string];h1:string;h2:string;ground:string;p
  spring:{sky:['#cdeefc','#fbf6e4'],h1:'#c3e6aa',h2:'#a4d78f',ground:'#8fcb80',path:'#ecdcb4'},
  forest:{sky:['#c7e6d0','#eef6dc'],h1:'#86c593',h2:'#62ad76',ground:'#4f9b64',path:'#d9cba3'},
  ocean:{sky:['#c4ecf6','#e8f8f2'],h1:'#a9ddd1',h2:'#7fcabd',ground:'#e9dbac',path:'#f6ecc8'}};
-export function ForestScene({theme='spring',items=[],type,stage=1,roof='#bf9a8a',showChar=true}:{theme?:string;items?:string[];type?:string|null;stage?:number;roof?:string;showChar?:boolean}){
+export function ForestScene({theme='spring',items=[],type,stage=1,roof='#bf9a8a',showChar=true,plants=[],charNode,children}:{theme?:string;items?:string[];type?:string|null;stage?:number;roof?:string;showChar?:boolean;plants?:GardenPlant[];charNode?:ReactNode;children?:ReactNode}){
  const p=PAL[theme]||PAL.spring;const has=(k:string)=>items.includes(k);const g=useId().replace(/:/g,'');
  return <div className={'fx-scene '+(stage>=MAX_STAGE?'fx-max':'')}>
   <svg viewBox="0 0 400 260" role="img" aria-label="마음 숲 풍경" preserveAspectRatio="xMidYMid slice">
@@ -49,15 +52,18 @@ export function ForestScene({theme='spring',items=[],type,stage=1,roof='#bf9a8a'
    <path d="M0 204Q100 160 200 196T400 186V260H0z" fill={p.h2}/>
    <path d="M0 218Q200 192 400 218V260H0z" fill={p.ground}/>
    <ellipse cx="185" cy="240" rx="150" ry="13" fill={p.path} opacity=".9"/>
+   <ellipse cx="290" cy="243" rx="31" ry="8.5" fill="#a8744a"/><ellipse cx="290" cy="241" rx="26" ry="6" fill="#8d5f3a"/>
+   {plants.slice(0,1).map(pl=>{const sd=SEED_BY_ID[pl.seed_type];return sd?<PlantSvg key={pl.seed_type} id={pl.seed_type} stage={stageOfPlant(pl.growth,sd.need)} size={66} x={257} y={186} soil={false}/>:null})}
    <Pine x={372} y={222} s={.9}/><Bush x={112} y={232}/>
    {has('tree')&&<><Tree x={40} y={226}/><Tree x={92} y={232} s={.62} fruit="#ffd166"/></>}
-   {has('pond')&&<Pond x={338} y={246}/>}{has('bench')&&<Bench x={86} y={232}/>}
+   {has('pond')&&<Pond x={356} y={248}/>}{has('bench')&&<Bench x={86} y={232}/>}
    <ellipse cx="172" cy="230" rx="62" ry="7" fill="#000" opacity=".08"/>
    <HouseSvg roof={roof} x={118} y={142} s={1.12}/>
    {has('flower')&&['#ff8fab','#ffd166','#9b8cff','#ff9f6b','#7ad0ff','#ff8fab'].map((c,i)=><Flower key={i} x={128+i*17} y={250-(i%2)*4} c={c}/>)}
-   {has('rabbit')&&<Bunny x={300} y={252}/>}{has('butterfly')&&<Butterfly x={108} y={112}/>}{has('bird')&&<Bird x={255} y={74}/>}
+   {has('rabbit')&&<Bunny x={244} y={254}/>}{has('butterfly')&&<Butterfly x={108} y={112}/>}{has('bird')&&<Bird x={255} y={74}/>}
   </svg>
-  {showChar&&type&&<img className="fx-char" src={charImg(type,stage)} alt={charName(type)}/>}
+  {showChar&&type&&(charNode??<img className="fx-char" src={charImg(type,stage)} alt={charName(type)}/>)}
+  {children}
  </div>;
 }
 
@@ -109,7 +115,7 @@ export function VisitView({v,onBack,teacher=false,onResetCharacter,onSendCheer,c
   <h2 className="fx-h">{v.display_name}의 작은 숲</h2>
   <p className="fx-sub">{teacher?'학생의 마음 숲과 오늘의 기록이에요. 평가가 아닌 대화를 위한 참고로 봐 주세요.':'잠깐 머물며 친구에게 마음속으로 작은 응원을 보내요.'}</p>
   <section className="fx-visitcard">
-   <ForestScene theme={v.village_theme||'spring'} items={v.village_items||[]} type={v.character_type} stage={stage} roof={roofOf(v.id)}/>
+   <ForestScene theme={v.village_theme||'spring'} items={v.village_items||[]} type={v.character_type} stage={stage} roof={roofOf(v.id)} plants={v.plants||[]}/>
    {v.village_name&&<div className="fx-vname">{v.village_name}</div>}
    {v.character_type?<div className="fx-badge">{charName(v.character_type)} · Lv.{stage}{teacher&&` · 마음 기록 ${count}회`}</div>:<div className="fx-badge">아직 함께할 친구를 고르지 않았어요</div>}
    <h3 className="fx-today">{v.display_name}의 오늘</h3>

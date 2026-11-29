@@ -92,3 +92,34 @@ CREATE TABLE IF NOT EXISTS pts_unlocks (
  used_at TIMESTAMPTZ
 );
 CREATE INDEX IF NOT EXISTS pts_unlocks_student_idx ON pts_unlocks(student_id) WHERE used_at IS NULL;
+
+-- 씨앗 키우기: 포인트 장부, 밭(식물), 수확 컬렉션
+CREATE TABLE IF NOT EXISTS point_ledger (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+ student_id UUID NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+ amount INT NOT NULL,
+ reason TEXT NOT NULL,
+ ref_date DATE NOT NULL DEFAULT CURRENT_DATE,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS point_ledger_once_idx ON point_ledger(student_id, reason, ref_date) WHERE reason IN ('welcome','daily_record','streak_bonus');
+CREATE INDEX IF NOT EXISTS point_ledger_student_idx ON point_ledger(student_id);
+CREATE TABLE IF NOT EXISTS garden_plants (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+ student_id UUID NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+ slot INT NOT NULL,
+ seed_type TEXT NOT NULL,
+ growth INT NOT NULL DEFAULT 0,
+ planted_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+ harvested_at TIMESTAMPTZ,
+ last_water_on DATE, last_sun_on DATE, last_fert_on DATE
+);
+CREATE UNIQUE INDEX IF NOT EXISTS garden_active_slot_idx ON garden_plants(student_id, slot) WHERE harvested_at IS NULL;
+CREATE TABLE IF NOT EXISTS garden_harvests (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+ student_id UUID NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+ seed_type TEXT NOT NULL,
+ praise TEXT NOT NULL,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS garden_harvests_student_idx ON garden_harvests(student_id, seed_type);
