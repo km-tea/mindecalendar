@@ -144,3 +144,6 @@ CREATE TABLE IF NOT EXISTS house_rooms (
  floor_color TEXT NOT NULL DEFAULT 'oak',
  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- 방 바닥 무늬(마루·타일·체크·민무늬)
+ALTER TABLE house_rooms ADD COLUMN IF NOT EXISTS floor_pattern TEXT NOT NULL DEFAULT 'plank';

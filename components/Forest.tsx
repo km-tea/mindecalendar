@@ -116,9 +116,9 @@ export function VillageWalk({villages,onVisit,teacher=false}:{villages:Villager[
 
 /* ───────── 친구 집 방문 화면 ───────── */
 export function RoomPeek({studentId,name}:{studentId:string;name:string}){
- const [open,setOpen]=useState(false);const [room,setRoom]=useState<{layout:any[];wall:string;floor:string}|null>(null);const [err,setErr]=useState('');
+ const [open,setOpen]=useState(false);const [room,setRoom]=useState<{layout:any[];wall:string;floor:string;pattern?:string}|null>(null);const [err,setErr]=useState('');
  async function toggle(){const n=!open;setOpen(n);if(n&&!room){const r=await fetch('/api/house/view?studentId='+studentId);if(r.ok)setRoom(await r.json());else setErr('방을 볼 수 없어요.')}}
- return <section className="fx-visitcard" style={{marginTop:14}}><button type="button" className="btn secondary" onClick={toggle}>{open?'🏠 방 접기':`🏠 ${name}의 방 구경하기`}</button>{open&&(room?<div style={{marginTop:12}}><HouseView layout={room.layout} wall={room.wall} floor={room.floor}/>{!room.layout.length&&<p className="muted">아직 꾸미지 않은 빈 방이에요.</p>}</div>:<p className="muted">{err||'방을 불러오는 중…'}</p>)}</section>;
+ return <section className="fx-visitcard" style={{marginTop:14}}><button type="button" className="btn secondary" onClick={toggle}>{open?'🏠 방 접기':`🏠 ${name}의 방 구경하기`}</button>{open&&(room?<div style={{marginTop:12}}><HouseView layout={room.layout} wall={room.wall} floor={room.floor} pattern={room.pattern}/>{!room.layout.length&&<p className="muted">아직 꾸미지 않은 빈 방이에요.</p>}</div>:<p className="muted">{err||'방을 불러오는 중…'}</p>)}</section>;
 }
 export function VisitView({v,onBack,teacher=false,onResetCharacter,onSendCheer,cheers=[],onDeleteCheer,visitor}:{v:Villager;onBack:()=>void;teacher?:boolean;onResetCharacter?:(id:string)=>void;onSendCheer?:(toId:string,message:string)=>Promise<string|null>;cheers?:Cheer[];onDeleteCheer?:(id:string)=>void;visitor?:{type:string;stage:number}|null}){
  const count=v.record_count||0;const stage=stageOf(count);

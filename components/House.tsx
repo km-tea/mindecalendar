@@ -1,6 +1,6 @@
 'use client';
 import {useMemo,useState} from 'react';
-import {DEFS,DEF_BY_ID,FLOORS,WALLS,ROOM,MAX_ITEMS,dimsOf,newUid,settle,worldBoxes,type Box,type Item} from '@/lib/house';
+import {DEFS,DEF_BY_ID,FLOORS,WALLS,PATTERNS,FURNITURE_PRICE,wallHex,floorHex,ROOM,MAX_ITEMS,dimsOf,newUid,settle,worldBoxes,type Box,type Item} from '@/lib/house';
 
 /* ───────── 색·투영 ───────── */
 const shade=(hex:string,f:number)=>{const n=parseInt(hex.slice(1,7),16);let r=(n>>16)&255,g=(n>>8)&255,b=n&255;
@@ -38,9 +38,11 @@ function order(ents:Ent[]):Ent[]{
 }
 
 /* ───────── 입체 방 ───────── */
-export function IsoRoom({items,wall,floor,selected,onSelect,onTile}:{items:Item[];wall:string;floor:string;selected?:string|null;onSelect?:(uid:string|null)=>void;onTile?:(x:number,y:number)=>void}){
+export function IsoRoom({items,wall,floor,pattern='plank',selected,onSelect,onTile}:{items:Item[];wall:string;floor:string;pattern?:string;selected?:string|null;onSelect?:(uid:string|null)=>void;onTile?:(x:number,y:number)=>void}){
  const P=useMemo(()=>mkProj(40,20,22,210,235),[]);
- const wallC=(WALLS.find(w=>w.id===wall)||WALLS[0]).c,floorC=(FLOORS.find(f=>f.id===floor)||FLOORS[0]).c;
+ const wallC=wallHex(wall),floorC=floorHex(floor);
+ const fillFor=(x:number,y:number)=>pattern==='checker'?shade(floorC,(x+y)%2?1.14:.8):pattern==='plank'?shade(floorC,y%2?1.07:.94):shade(floorC,1);
+ const strokeC=pattern==='tile'?'#ffffffd9':pattern==='plank'?shade(floorC,.8):pattern==='checker'?shade(floorC,.9):'none';const strokeW=pattern==='tile'?1.5:pattern==='plank'?.6:.3;
  const wallEnts=useMemo(()=>order(items.filter(i=>DEF_BY_ID[i.t]?.wall).flatMap(i=>worldBoxes(i).map(b=>({b,uid:i.uid})))),[items]);
  const floorEnts=useMemo(()=>order(items.filter(i=>DEF_BY_ID[i.t]&&!DEF_BY_ID[i.t].wall).flatMap(i=>worldBoxes(i).map(b=>({b,uid:i.uid})))),[items]);
  const selItem=items.find(i=>i.uid===selected);
@@ -48,7 +50,7 @@ export function IsoRoom({items,wall,floor,selected,onSelect,onTile}:{items:Item[
  const slab=(a:[number,number,number],b:[number,number,number],c:string)=>{const [x1,y1]=P(...a),[x2,y2]=P(...b);return <polygon points={`${x1},${y1} ${x2},${y2} ${x2},${y2+13} ${x1},${y1+13}`} fill={c}/>};
  return <svg viewBox="0 0 420 456" className="hs-iso" role="img" aria-label="집 안 모습" onClick={()=>onSelect?.(null)}>
   {slab([0,10,0],[10,10,0],'#7a5236')}{slab([10,10,0],[10,0,0],'#8e6246')}
-  {Array.from({length:ROOM*ROOM},(_,i)=>{const x=i%ROOM,y=Math.floor(i/ROOM);return <polygon key={i} points={pts(P,[[x,y,0],[x+1,y,0],[x+1,y+1,0],[x,y+1,0]])} fill={shade(floorC,(x+y)%2?1.05:.97)} stroke={shade(floorC,.88)} strokeWidth=".4" onClick={e=>{e.stopPropagation();onTile?.(x,y)}} style={{cursor:onTile?'pointer':'default'}}/>})}
+  {Array.from({length:ROOM*ROOM},(_,i)=>{const x=i%ROOM,y=Math.floor(i/ROOM);return <polygon key={i} points={pts(P,[[x,y,0],[x+1,y,0],[x+1,y+1,0],[x,y+1,0]])} fill={fillFor(x,y)} stroke={strokeC} strokeWidth={strokeW} onClick={e=>{e.stopPropagation();onTile?.(x,y)}} style={{cursor:onTile?'pointer':'default'}}/>})}
   <polygon points={pts(P,[[0,0,0],[10,0,0],[10,0,10],[0,0,10]])} fill={shade(wallC,1)}/>
   <polygon points={pts(P,[[0,0,0],[0,10,0],[0,10,10],[0,0,10]])} fill={shade(wallC,.9)}/>
   <polygon points={pts(P,[[0,0,0],[10,0,0],[10,0,.5],[0,0,.5]])} fill="#f6ecd2"/><polygon points={pts(P,[[0,0,0],[0,10,0],[0,10,.5],[0,0,.5]])} fill="#e9dcbc"/>
@@ -85,16 +87,18 @@ function PlanView({items,selected,onTap}:{items:Item[];selected:string|null;onTa
 }
 
 /* ───────── 읽기 전용 ───────── */
-export function HouseView({layout,wall,floor}:{layout:Item[];wall:string;floor:string}){
- return <div className="hs-view"><IsoRoom items={layout} wall={wall} floor={floor}/></div>;
+export function HouseView({layout,wall,floor,pattern}:{layout:Item[];wall:string;floor:string;pattern?:string}){
+ return <div className="hs-view"><IsoRoom items={layout} wall={wall} floor={floor} pattern={pattern}/></div>;
 }
 
 /* ───────── 편집기 ───────── */
-export type RoomData={layout:Item[];wall:string;floor:string};
-export default function HouseEditor({initial,onSave}:{initial:RoomData;onSave:(d:RoomData)=>Promise<string|null>}){
- const [items,setItems]=useState<Item[]>(initial.layout);const [wall,setWall]=useState(initial.wall);const [floor,setFloor]=useState(initial.floor);
+export type RoomData={layout:Item[];wall:string;floor:string;pattern?:string;points?:number;price?:number};
+export default function HouseEditor({initial,onSave,points}:{initial:RoomData;onSave:(d:RoomData)=>Promise<string|null>;points:number}){
+ const price=FURNITURE_PRICE;const ikey=(i:Item)=>i.uid+'|'+i.t;
+ const [items,setItems]=useState<Item[]>(initial.layout);const [wall,setWall]=useState(initial.wall);const [floor,setFloor]=useState(initial.floor);const [pattern,setPattern]=useState(initial.pattern||'plank');const [saved,setSaved]=useState<Set<string>>(()=>new Set(initial.layout.map(i=>i.uid+'|'+i.t)));
  const [sel,setSel]=useState<string|null>(null);const [pending,setPending]=useState<string|null>(null);const [view,setView]=useState<'iso'|'plan'>('iso');
  const [cat,setCat]=useState<'전체'|'가구'|'소품'|'벽 장식'>('전체');const [msg,setMsg]=useState<{ok:boolean;t:string}|null>(null);const [dirty,setDirty]=useState(false);const [busy,setBusy]=useState(false);
+ const fresh=items.filter(i=>!saved.has(ikey(i))).length;const cost=fresh*price;const spendable=Math.max(0,points-cost);
  const cur=items.find(i=>i.uid===sel)||null;const curDef=cur?DEF_BY_ID[cur.t]:null;
  const err=(t:string)=>{setMsg({ok:false,t});return false};
  function apply(next:Item[]){const s=settle(next);if(!s.ok)return err(s.error);setItems(s.items);setDirty(true);setMsg(null);return true}
@@ -103,7 +107,7 @@ export default function HouseEditor({initial,onSave}:{initial:RoomData;onSave:(d
  function addWall(t:string){const def=DEF_BY_ID[t];for(const wl of ['R','L'] as const)for(const lv of [4,3,5,2,6,1])for(let pos=0;pos<=ROOM-def.w;pos++){
    if(lv+def.h>ROOM)continue;const it:Item={uid:newUid(),t,x:0,y:0,z:0,r:0,wall:wl,pos,level:lv};const s=settle([...items,it]);if(s.ok){setItems(s.items);setSel(it.uid);setPending(null);setDirty(true);setMsg(null);return}}
   err('벽에 놓을 자리가 없어요.')}
- function pickCatalog(t:string){setMsg(null);if(DEF_BY_ID[t].wall){addWall(t);return}if(items.length>=MAX_ITEMS){err(`가구는 ${MAX_ITEMS}개까지 놓을 수 있어요.`);return}setPending(t);setSel(null);
+ function pickCatalog(t:string){setMsg(null);if(spendable<price){err(`포인트가 부족해요. 가구 1개는 🌟${price}점이에요. (지금 쓸 수 있는 포인트 ${spendable}점)`);return}if(DEF_BY_ID[t].wall){addWall(t);return}if(items.length>=MAX_ITEMS){err(`가구는 ${MAX_ITEMS}개까지 놓을 수 있어요.`);return}setPending(t);setSel(null);
   setMsg({ok:true,t:`${DEF_BY_ID[t].name}을(를) 놓을 칸을 눌러 주세요. (책상·탁자 위에는 작은 소품을 올릴 수 있어요)`})}
  function tapTile(x:number,y:number){
   if(pending){addFloorAt(pending,x,y);return}
@@ -122,22 +126,26 @@ export default function HouseEditor({initial,onSave}:{initial:RoomData;onSave:(d
  function rotate(n=1){if(!cur)return;
   if(curDef!.wall){const nw=cur.wall==='R'?'L':'R';apply(items.map(i=>i.uid===cur.uid?{...i,wall:nw}:i));return}
   const r=(cur.r+n)%4;const {w,d}=dimsOf(cur.t,r);apply(items.map(i=>i.uid===cur.uid?{...i,r,x:Math.min(i.x,ROOM-w),y:Math.min(i.y,ROOM-d)}:i))}
- function remove(){if(!cur)return;const s=settle(items.filter(i=>i.uid!==cur.uid));if(s.ok){setItems(s.items);setSel(null);setDirty(true);setMsg(null)}else err(s.error)}
- async function save(){setBusy(true);const e=await onSave({layout:items,wall,floor});setBusy(false);if(e)err(e);else{setDirty(false);setMsg({ok:true,t:'집을 저장했어요! 🏠'})}}
+ function remove(){if(!cur)return;if(saved.has(ikey(cur))&&!confirm('이미 저장한 가구를 치우면 쓴 포인트는 돌아오지 않아요. 치울까요?'))return;const s=settle(items.filter(i=>i.uid!==cur.uid));if(s.ok){setItems(s.items);setSel(null);setDirty(true);setMsg(null)}else err(s.error)}
+ function clearAll(){if(!items.length)return;if(!confirm('방의 가구를 모두 치울까요? 저장한 가구는 쓴 포인트가 돌아오지 않아요.'))return;setItems([]);setSel(null);setPending(null);setDirty(true);setMsg(null)}
+ async function save(){if(cost>0&&!confirm(`새 가구 ${fresh}개 · 🌟 ${cost}점이 사용돼요. 저장할까요?\n(치운 가구는 포인트가 돌아오지 않아요)`))return;setBusy(true);const e=await onSave({layout:items,wall,floor,pattern});setBusy(false);if(e)err(e);else{setSaved(new Set(items.map(ikey)));setDirty(false);setMsg({ok:true,t:cost>0?`집을 저장했어요! 🏠 포인트 ${cost}점을 썼어요.`:'집을 저장했어요! 🏠'})}}
  const list=DEFS.filter(d=>cat==='전체'||d.cat===cat);
  const size=cur&&curDef?(curDef.wall?`벽 ${curDef.w}×${curDef.h}`:(()=>{const x=dimsOf(cur.t,cur.r);return `${x.w}×${x.d}×${x.h}`})()):'';
 
  return <div className="hs">
-  <div className="hs-top"><div><h2 style={{margin:0}}>🏠 내 방 꾸미기</h2><p className="muted" style={{margin:'2px 0 0'}}>가로 {ROOM}×세로 {ROOM}×높이 {ROOM}칸의 방 · 가구 {items.length}/{MAX_ITEMS}{dirty&&<b style={{color:'#c0392b'}}> · 저장하지 않은 변경이 있어요</b>}</p></div>
-   <button type="button" className="btn" disabled={!dirty||busy} onClick={save}>{busy?'저장 중…':'저장하기'}</button></div>
+  <div className="hs-top"><div><h2 style={{margin:0}}>🏠 내 방 꾸미기</h2><p className="muted" style={{margin:'2px 0 0'}}>가로 {ROOM}×세로 {ROOM}×높이 {ROOM}칸의 방 · 가구 {items.length}/{MAX_ITEMS} · 새로 놓는 가구 1개당 <b>🌟{price}점</b>(치워도 돌려받지 않아요) · 내 포인트 {points}점{fresh>0&&<b style={{color:'#b7791f'}}> · 이번에 쓸 포인트 {cost}점</b>}{dirty&&<b style={{color:'#c0392b'}}> · 저장하지 않은 변경이 있어요</b>}</p></div>
+   <button type="button" className="btn" disabled={!dirty||busy} onClick={save}>{busy?'저장 중…':cost>0?`저장하기 (−${cost}점)`:'저장하기'}</button></div>
   <div className="hs-body">
    <div className="hs-stage">
-    <div className="chips" style={{marginBottom:8}}><button type="button" className={'chip '+(view==='iso'?'selected':'')} onClick={()=>setView('iso')}>🧊 입체 보기</button><button type="button" className={'chip '+(view==='plan'?'selected':'')} onClick={()=>setView('plan')}>🗺️ 평면도</button></div>
-    {view==='iso'?<IsoRoom items={items} wall={wall} floor={floor} selected={sel} onSelect={pickItem} onTile={tapTile}/>:<PlanView items={items} selected={sel} onTap={tapTile}/>}
+    <div className="chips" style={{marginBottom:8}}><button type="button" className={'chip '+(view==='iso'?'selected':'')} onClick={()=>setView('iso')}>🧊 입체 보기</button><button type="button" className={'chip '+(view==='plan'?'selected':'')} onClick={()=>setView('plan')}>🗺️ 평면도</button><button type="button" className="chip" onClick={clearAll}>🧹 방 비우기</button></div>
+    {view==='iso'?<IsoRoom items={items} wall={wall} floor={floor} pattern={pattern} selected={sel} onSelect={pickItem} onTile={tapTile}/>:<PlanView items={items} selected={sel} onTap={tapTile}/>}
     {msg&&<p className={msg.ok?'success':'error'} style={{margin:'8px 0 0'}}>{msg.t}</p>}
-    <details className="hs-colors"><summary>🎨 벽과 바닥 바꾸기</summary>
-     <div className="muted" style={{margin:'8px 0 4px'}}>벽 색</div><div className="chips">{WALLS.map(w=><button type="button" key={w.id} className={'chip '+(wall===w.id?'selected':'')} onClick={()=>{setWall(w.id);setDirty(true)}}><i className="hs-dot" style={{background:w.c}}/>{w.name}</button>)}</div>
-     <div className="muted" style={{margin:'8px 0 4px'}}>바닥</div><div className="chips">{FLOORS.map(f=><button type="button" key={f.id} className={'chip '+(floor===f.id?'selected':'')} onClick={()=>{setFloor(f.id);setDirty(true)}}><i className="hs-dot" style={{background:f.c}}/>{f.name}</button>)}</div></details>
+    <details className="hs-colors"><summary>🎨 벽·바닥 색과 무늬 바꾸기 (무료)</summary>
+      <div className="muted" style={{margin:'8px 0 4px'}}>벽 색</div><div className="chips">{WALLS.map(w=><button type="button" key={w.id} className={'chip '+(wall===w.id?'selected':'')} onClick={()=>{setWall(w.id);setDirty(true)}}><i className="hs-dot" style={{background:w.c}}/>{w.name}</button>)}
+       <label className={'chip '+(wall.startsWith('#')?'selected':'')}>🎨 직접 고르기 <input type="color" aria-label="벽 색 직접 고르기" value={wall.startsWith('#')?wall:wallHex(wall)} onChange={e=>{setWall(e.target.value);setDirty(true)}} style={{width:28,height:22,padding:0,border:0,background:'none',verticalAlign:'middle'}}/></label></div>
+      <div className="muted" style={{margin:'8px 0 4px'}}>바닥 색</div><div className="chips">{FLOORS.map(f=><button type="button" key={f.id} className={'chip '+(floor===f.id?'selected':'')} onClick={()=>{setFloor(f.id);setDirty(true)}}><i className="hs-dot" style={{background:f.c}}/>{f.name}</button>)}
+       <label className={'chip '+(floor.startsWith('#')?'selected':'')}>🎨 직접 고르기 <input type="color" aria-label="바닥 색 직접 고르기" value={floor.startsWith('#')?floor:floorHex(floor)} onChange={e=>{setFloor(e.target.value);setDirty(true)}} style={{width:28,height:22,padding:0,border:0,background:'none',verticalAlign:'middle'}}/></label></div>
+      <div className="muted" style={{margin:'8px 0 4px'}}>바닥 무늬</div><div className="chips">{PATTERNS.map(pt=><button type="button" key={pt.id} className={'chip '+(pattern===pt.id?'selected':'')} onClick={()=>{setPattern(pt.id);setDirty(true)}}>{pt.name}</button>)}</div></details>
    </div>
    <div className="hs-side">
     <div className="hs-ctl">
@@ -153,7 +161,7 @@ export default function HouseEditor({initial,onSave}:{initial:RoomData;onSave:(d
      :<p className="muted" style={{margin:0}}>{pending?`${DEF_BY_ID[pending].name}을(를) 놓을 칸을 눌러요. `:'오른쪽 목록에서 가구를 고르거나, 방 안의 가구를 눌러요.'}{pending&&<button type="button" className="chip" style={{marginLeft:6}} onClick={()=>{setPending(null);setMsg(null)}}>취소</button>}</p>}
     </div>
     <div className="chips" style={{margin:'10px 0 6px'}}>{(['전체','가구','소품','벽 장식'] as const).map(c=><button type="button" key={c} className={'chip '+(cat===c?'selected':'')} onClick={()=>setCat(c)}>{c}</button>)}</div>
-    <div className="hs-cat">{list.map(d=><button type="button" key={d.id} className={'hs-it'+(pending===d.id?' on':'')} onClick={()=>pickCatalog(d.id)}><IsoIcon id={d.id} size={58}/><strong>{d.name}</strong><small>{d.wall?`벽 ${d.w}×${d.h}`:`${d.w}×${d.d}×${d.h}`}</small></button>)}</div>
+    <div className="hs-cat">{list.map(d=><button type="button" key={d.id} className={'hs-it'+(pending===d.id?' on':'')} onClick={()=>pickCatalog(d.id)}><IsoIcon id={d.id} size={58}/><strong>{d.name}</strong><small>{d.wall?`벽 ${d.w}×${d.h}`:`${d.w}×${d.d}×${d.h}`} · {price}점</small></button>)}</div>
    </div>
   </div>
  </div>;

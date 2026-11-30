@@ -12,7 +12,7 @@ export default function MyForest(p:{character:string|null;recordCount:number;myI
  const [sub,setSub]=useState<Sub>('forest');const g=useGarden();const [cue,setCue]=useState<Cue|null>(null);const [room,setRoom]=useState<RoomData|null>(null);const [themeMsg,setThemeMsg]=useState('');
  useEffect(()=>{g.load()},[p.refreshKey]);
  useEffect(()=>{if(sub==='house'&&!room)fetch('/api/house').then(r=>r.ok?r.json():null).then(d=>d&&setRoom(d))},[sub,room]);
- async function saveRoom(d:RoomData){const r=await fetch('/api/house',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});if(r.ok){setRoom(d);return null}const j=await r.json().catch(()=>({}));return (j.error as string)||'집을 저장하지 못했어요.'}
+ async function saveRoom(d:RoomData){const r=await fetch('/api/house',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({layout:d.layout,wall:d.wall,floor:d.floor,pattern:d.pattern||'plank'})});if(r.ok){setRoom(d);g.load();return null}const j=await r.json().catch(()=>({}));return (j.error as string)||'집을 저장하지 못했어요.'}
  async function tryTheme(id:string){const t=THEMES.find(x=>x.id===id)!;const own=t.price===0||p.unlockedThemes.includes(id);if(own){p.setVillageTheme(id);setThemeMsg('');return}if((g.st?.points??0)<t.price){setThemeMsg(`포인트가 부족해요. ${t.name}은(는) ${t.price}점이에요.`);return}if(!confirm(`${t.emoji} ${t.name}을(를) ${t.price}점에 살까요?`))return;const e=await p.buyTheme(id);if(e)setThemeMsg(e);else{setThemeMsg(`${t.name}을(를) 샀어요! 🎉`);p.setVillageTheme(id);g.load()}} // 마음을 기록하면 포인트가 바로 보이도록
  const say=(emote:string,text:string,toPlot=true)=>setCue({k:Date.now(),emote,text,toPlot});
  // 돌보기·수확이 성공하면 캐릭터가 밭으로 가서 반응해요
@@ -34,7 +34,7 @@ export default function MyForest(p:{character:string|null;recordCount:number;myI
    <div id="gd-panel"><GardenPanel g={g2 as typeof g}/></div>
    <section className="panel"><EvolutionPanel type={p.character} count={p.recordCount}/></section>
   </>}
-  {sub==='house'&&<section className="panel"><h2 style={{marginTop:0}}>🏠 우리 집 안 꾸미기</h2><p className="muted" style={{margin:'0 0 10px'}}>10×10 칸 방에 가구를 놓아요. 가구를 고른 뒤 바닥 칸을 누르거나 화살표로 옮기고, 회전 버튼으로 돌려요. 다 꾸미면 꼭 저장해 주세요!</p>{room?<HouseEditor key="room" initial={room} onSave={saveRoom}/>:<p className="muted">방을 불러오는 중…</p>}</section>}
+  {sub==='house'&&<section className="panel"><h2 style={{marginTop:0}}>🏠 우리 집 안 꾸미기</h2><p className="muted" style={{margin:'0 0 10px'}}>10×10 칸 방에 가구를 놓아요. 가구 1개를 새로 놓을 때마다 🌟10점이 쓰여요(치워도 돌려받지 않아요). 가구를 고른 뒤 바닥 칸을 누르거나 화살표로 옮기고, 회전 버튼으로 돌려요. 다 꾸미면 꼭 저장해 주세요!</p>{room?<HouseEditor key="room" initial={room} onSave={saveRoom} points={g.st?.points??room.points??0}/>:<p className="muted">방을 불러오는 중…</p>}</section>}
   {sub==='collection'&&<CollectionPanel g={g}/>}
   {sub==='decor'&&<section className="panel village-panel">
    <h2 style={{marginTop:0}}>🎨 숲 꾸미기와 공개</h2>
