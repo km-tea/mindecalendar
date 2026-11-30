@@ -19,12 +19,12 @@ const pick=<T,>(a:readonly T[])=>a[Math.floor(Math.random()*a.length)];
 type Hot={id:string;label:string;box:[number,number,number,number];go:Pt;item?:string;lines:string[];emote:string};
 const HOTS:Hot[]=[
  {id:'plot',label:'씨앗 밭',box:[254,188,74,62],go:{x:62,y:94},lines:[],emote:'happy'},
- {id:'house',label:'우리 집',box:[118,140,112,92],go:{x:48,y:90},lines:['우리 집이야! 집 안 꾸미기는 곧 열릴 거예요 🏠','포근한 우리 집, 내가 제일 좋아해요 ✨'],emote:'love'},
+ {id:'house',label:'우리 집',box:[118,140,112,92],go:{x:48,y:90},lines:['포근한 우리 집, 내가 제일 좋아해요 ✨','우리 집이야! 🏠'],emote:'love'},
  {id:'tree',label:'나무',box:[14,138,58,92],go:{x:20,y:92},item:'tree',lines:['나무 그늘이 시원해요 🌳','어떤 열매가 열릴까?','나뭇잎 소리가 좋아요'],emote:'happy'},
  {id:'bench',label:'벤치',box:[66,210,46,28],go:{x:27,y:94},item:'bench',lines:['잠깐 앉아서 쉬어 갈까요? 😌','쉬는 시간도 소중해요'],emote:'sleepy'},
  {id:'pond',label:'연못',box:[322,232,72,26],go:{x:82,y:93},item:'pond',lines:['물에 비친 내 모습이 반짝! ✨','퐁당퐁당, 시원해 보여요 💧'],emote:'surprised'},
  {id:'flower',label:'꽃',box:[124,234,112,20],go:{x:44,y:95},item:'flower',lines:['꽃 향기가 좋아요 🌼','예쁘게 피었네요!'],emote:'love'},
- {id:'rabbit',label:'토끼',box:[226,222,32,34],go:{x:56,y:95},item:'rabbit',lines:['토끼야, 안녕! 🐰','깡충깡충 같이 놀자'],emote:'excited'},
+ {id:'rabbit',label:'토끼',box:[44,224,36,34],go:{x:24,y:95},item:'rabbit',lines:['토끼야, 안녕! 🐰','깡충깡충 같이 놀자'],emote:'excited'},
  {id:'butterfly',label:'나비',box:[90,96,36,30],go:{x:27,y:84},item:'butterfly',lines:['나비야, 같이 놀자 🦋','팔랑팔랑 따라가 볼까?'],emote:'surprised'},
  {id:'bird',label:'새',box:[236,54,40,32],go:{x:62,y:82},item:'bird',lines:['짹짹! 새가 인사해요 🐦','노랫소리가 들려요 🎵'],emote:'happy'},
  {id:'sun',label:'해',box:[316,10,66,66],go:{x:84,y:84},item:'sun',lines:['햇살이 따뜻해요 ☀️','오늘도 반짝반짝!'],emote:'happy'},
@@ -33,7 +33,7 @@ const HOTS:Hot[]=[
 ];
 export type Cue={k:number;emote?:string;text?:string;toPlot?:boolean};
 
-export default function ForestPlay({theme,items,type,stage,roof,plants,todayWeather,cue,onPlot}:{theme:string;items:string[];type:string;stage:number;roof:string;plants:GardenPlant[];todayWeather?:string|null;cue?:Cue|null;onPlot?:()=>void}){
+export default function ForestPlay({theme,items,type,stage,roof,plants,todayWeather,cue,onPlot,onHouse}:{theme:string;items:string[];type:string;stage:number;roof:string;plants:GardenPlant[];todayWeather?:string|null;cue?:Cue|null;onPlot?:()=>void;onHouse?:()=>void}){
  const [pos,setPos]=useState<Pt>({x:56,y:90});const posRef=useRef<Pt>({x:56,y:90});
  const [flip,setFlip]=useState(false);const [moving,setMoving]=useState(false);const [dur,setDur]=useState(0);
  const [anim,setAnim]=useState<string|null>(null);const [bubble,setBubble]=useState<{emoji:string;text?:string;k:number}|null>(null);
@@ -68,7 +68,7 @@ export default function ForestPlay({theme,items,type,stage,roof,plants,todayWeat
   setRipple({x,y:clamp(y,80,96),k:Date.now()});later(()=>setRipple(null),700);goTo({x,y});
  }
  function tapHot(h:Hot,e:React.MouseEvent){e.stopPropagation();
-  goTo(h.go,()=>{if(h.id==='plot'){onPlot?.();emote('happy','쑥쑥 자라라!')}else show(EMOTES.find(x=>x.id===h.emote)!.emoji,pick(h.lines),EMOTES.find(x=>x.id===h.emote)!.anim)})}
+  goTo(h.go,()=>{if(h.id==='plot'){onPlot?.();emote('happy','쑥쑥 자라라!')}else if(h.id==='house'&&onHouse){show('🏠','집 안으로 들어가요!','pop');later(onHouse,900)}else show(EMOTES.find(x=>x.id===h.emote)!.emoji,pick(h.lines),EMOTES.find(x=>x.id===h.emote)!.anim)})}
  function wander(){const pts:Pt[]=[{x:20+Math.random()*60,y:84+Math.random()*10},{x:15+Math.random()*70,y:84+Math.random()*10},{x:30+Math.random()*50,y:84+Math.random()*10}];
   const step=(i:number)=>{if(i>=pts.length){emote('happy','산책 끝! 기분 좋아요');return}goTo(pts[i],()=>step(i+1))};step(0)}
  function dance(){setBubble({emoji:'🎵',text:'신나는 춤!',k:Date.now()});setAnim(null);requestAnimationFrame(()=>setAnim('dance'));later(()=>{setAnim(null);setBubble(null)},3200)}
@@ -92,6 +92,7 @@ export default function ForestPlay({theme,items,type,stage,roof,plants,todayWeat
    <button type="button" className="chip" onClick={wander}>🚶 산책하기</button>
    <button type="button" className="chip" onClick={()=>goTo(HOTS[1].go,()=>emote('love','집이 최고예요!'))}>🏠 집으로</button>
    <button type="button" className="chip" onClick={()=>goTo(HOTS[0].go,()=>{onPlot?.();emote('happy','밭에 왔어요!')})}>🌱 밭으로</button>
+   {onHouse&&<button type="button" className="chip" onClick={()=>goTo(HOTS[1].go,()=>{show('🏠','집 안으로 들어가요!','pop');later(onHouse,900)})}>🛋️ 집 안 꾸미기</button>}
    {w&&todayWeather&&<button type="button" className="chip" onClick={()=>show(w.emoji,`오늘 내 마음: ${w.name}`,EMOTES.find(x=>x.id===WEATHER_EMOTE[todayWeather])?.anim||'pop')}>{w.emoji} 오늘 내 마음 보여주기</button>}</div></div>
  </>;
 }

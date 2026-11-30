@@ -20,10 +20,13 @@ export async function GET(){
   FROM garden_plants WHERE student_id=${id} AND harvested_at IS NULL ORDER BY slot`;
  const collection=await sql`SELECT seed_type,COUNT(*)::int AS count,MIN(created_at) AS first_at,(array_agg(praise ORDER BY created_at DESC))[1] AS last_praise FROM garden_harvests WHERE student_id=${id} GROUP BY seed_type`;
  const total=collection.reduce((a,c)=>a+(c.count as number),0);
- return NextResponse.json({points:await balance(id),plots:plotCount(total),plants,collection,harvests:total});
+ const opened=await sql`SELECT DISTINCT seed_type FROM garden_plants WHERE student_id=${id}`;
+ const gifts=await sql`SELECT id,amount,note,created_at FROM point_ledger WHERE student_id=${id} AND reason='teacher_gift' AND seen_at IS NULL ORDER BY created_at`;
+ return NextResponse.json({points:await balance(id),plots:plotCount(total),plants,collection,harvests:total,opened:opened.map(o=>o.seed_type as string),gifts});
 }
 
 const body=z.discriminatedUnion('action',[
+ z.object({action:z.literal('ack')}),
  z.object({action:z.literal('plant'),slot:z.number().int().min(0).max(2),seed:z.string()}),
  z.object({action:z.literal('care'),plantId:z.string().uuid(),kind:z.enum(['water','fert','sun'])}),
  z.object({action:z.literal('harvest'),plantId:z.string().uuid()}),
@@ -35,14 +38,18 @@ export async function POST(req:NextRequest){
  let p:z.infer<typeof body>;
  try{p=body.parse(await req.json())}catch{return bad('요청을 이해하지 못했어요.')}
 
+ if(p.action==='ack'){await sql`UPDATE point_ledger SET seen_at=NOW() WHERE student_id=${id} AND reason='teacher_gift' AND seen_at IS NULL`;return NextResponse.json({ok:true})}
  if(p.action==='plant'){
   const seed=SEED_BY_ID[p.seed]; if(!seed)return bad('없는 씨앗이에요.');
   if(p.slot>=plotCount(await harvestTotal(id)))return bad('아직 열리지 않은 밭이에요.');
-  if(await balance(id)<seed.cost)return bad('포인트가 부족해요. 마음 기록을 남기면 포인트를 받을 수 있어요.');
+  // 처음 심을 때 포인트를 내면 '비밀 씨앗'이 열리고, 한 번 열린 씨앗은 다음부터 무료로 다시 심을 수 있어요
+  const wasOpen=(await sql`SELECT 1 FROM garden_plants WHERE student_id=${id} AND seed_type=${seed.id} LIMIT 1`).length>0;
+  const price=wasOpen?0:seed.cost;
+  if(price>0&&await balance(id)<price)return bad('포인트가 부족해요. 마음 기록을 남기면 포인트를 받을 수 있어요.');
   try{await sql`INSERT INTO garden_plants(student_id,slot,seed_type) VALUES(${id},${p.slot},${seed.id})`}
   catch{return bad('이 밭에는 이미 식물이 자라고 있어요.',409)}
-  if(seed.cost>0)await sql`INSERT INTO point_ledger(student_id,amount,reason) VALUES(${id},${-seed.cost},'plant')`;
-  return NextResponse.json({ok:true});
+  if(price>0)await sql`INSERT INTO point_ledger(student_id,amount,reason,note) VALUES(${id},${-price},'plant',${'비밀 씨앗 열기'})`;
+  return NextResponse.json({ok:true,opened:!wasOpen,seed:seed.id});
  }
 
  const rows=await sql`SELECT id,seed_type,growth FROM garden_plants WHERE id=${p.plantId} AND student_id=${id} AND harvested_at IS NULL`;

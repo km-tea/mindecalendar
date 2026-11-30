@@ -9,7 +9,7 @@ export async function GET(req:NextRequest){
  const ok=await sql`SELECT id FROM classrooms WHERE id=${cid||''} AND teacher_id=${user!.id}`;
  if(!ok.length)return NextResponse.json({error:'학급을 찾을 수 없습니다.'},{status:404});
  const rows=await sql`
-  SELECT s.id,s.display_name,s.village_name,s.village_theme,s.village_items,s.character_type,s.village_public,
+  SELECT s.id,s.display_name,s.village_name,s.village_theme,s.village_items,s.character_type,s.village_public,s.roof_index,
    (SELECT COALESCE(json_agg(json_build_object('seed_type',g.seed_type,'growth',g.growth)),'[]'::json) FROM garden_plants g WHERE g.student_id=s.id AND g.harvested_at IS NULL) AS plants,
    (SELECT COALESCE(SUM(LEAST(c,2)),0)::int FROM (SELECT COUNT(*) AS c FROM mood_entries WHERE student_id=s.id GROUP BY (recorded_at AT TIME ZONE 'Asia/Seoul')::date) d) AS record_count,
    (SELECT json_build_object('weather',e.weather,'note',e.note,'emotions',e.emotions,'self_message',e.self_message,'recorded_at',e.recorded_at) FROM mood_entries e

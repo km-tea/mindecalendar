@@ -6,7 +6,7 @@ import {requireUser} from '@/lib/auth';
 export async function GET(){
  const {user,response}=await requireUser('student'); if(response)return response;
  const rows=await sql`
-  SELECT s.id,s.display_name,s.village_name,s.village_theme,s.village_items,s.character_type,s.village_public,
+  SELECT s.id,s.display_name,s.village_name,s.village_theme,s.village_items,s.character_type,s.village_public,s.roof_index,
    (SELECT COALESCE(json_agg(json_build_object('seed_type',g.seed_type,'growth',g.growth)),'[]'::json) FROM garden_plants g WHERE g.student_id=s.id AND g.harvested_at IS NULL) AS plants,
    (SELECT COALESCE(SUM(LEAST(c,2)),0)::int FROM (SELECT COUNT(*) AS c FROM mood_entries WHERE student_id=s.id GROUP BY (recorded_at AT TIME ZONE 'Asia/Seoul')::date) d) AS record_count,
    (SELECT json_build_object('weather',e.weather,'note',e.note) FROM mood_entries e

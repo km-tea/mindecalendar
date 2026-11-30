@@ -123,3 +123,24 @@ CREATE TABLE IF NOT EXISTS garden_harvests (
  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS garden_harvests_student_idx ON garden_harvests(student_id, seed_type);
+
+-- v14: 지붕 색 번호, 포인트 메모/확인 표시, 상점(숲 분위기 구매), 집 내부(방)
+ALTER TABLE students ADD COLUMN IF NOT EXISTS roof_index INT;
+UPDATE students s SET roof_index = t.rn FROM (SELECT id, (ROW_NUMBER() OVER (PARTITION BY classroom_id ORDER BY created_at, id) - 1) AS rn FROM students) t WHERE s.id = t.id AND s.roof_index IS NULL;
+ALTER TABLE point_ledger ADD COLUMN IF NOT EXISTS note TEXT;
+ALTER TABLE point_ledger ADD COLUMN IF NOT EXISTS seen_at TIMESTAMPTZ;
+CREATE TABLE IF NOT EXISTS shop_unlocks (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+ student_id UUID NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+ kind TEXT NOT NULL,
+ key TEXT NOT NULL,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+ UNIQUE(student_id, kind, key)
+);
+CREATE TABLE IF NOT EXISTS house_rooms (
+ student_id UUID PRIMARY KEY REFERENCES students(id) ON DELETE CASCADE,
+ layout JSONB NOT NULL DEFAULT '[]'::jsonb,
+ wall_color TEXT NOT NULL DEFAULT 'sage',
+ floor_color TEXT NOT NULL DEFAULT 'oak',
+ updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

@@ -12,7 +12,7 @@ export async function POST(req:NextRequest){
   if(!c.length)return NextResponse.json({error:'학급 권한이 없습니다.'},{status:403});
   const created:string[]=[];const failed:{studentCode:string;reason:string}[]=[];
   for(const student of p.students){
-   try{const hash=await bcrypt.hash(student.password,12);await sql`INSERT INTO students(classroom_id,student_code,display_name,password_hash) VALUES(${p.classroomId},${student.studentCode},${student.displayName},${hash})`;created.push(student.studentCode)}
+   try{const hash=await bcrypt.hash(student.password,12);await sql`INSERT INTO students(classroom_id,student_code,display_name,password_hash,roof_index) VALUES(${p.classroomId},${student.studentCode},${student.displayName},${hash},(SELECT COALESCE(MAX(roof_index),-1)+1 FROM students WHERE classroom_id=${p.classroomId}))`;created.push(student.studentCode)}
    catch{failed.push({studentCode:student.studentCode,reason:'아이디 중복 또는 입력값 오류'})}
   }
   return NextResponse.json({created,failed,total:p.students.length});
