@@ -45,8 +45,23 @@ export const DEFS: Def[] = [
   { id: 'poster', name: '포스터', cat: '벽 장식', w: 2, d: 0.1, h: 3, wall: true, boxes: [[0, 0, 0, 2, 0.1, 3, '#f4d36b'], [0.3, 0.08, 0.5, 1.4, 0.04, 1.4, '#e2713f'], [0.5, 0.1, 2.1, 1.0, 0.03, 0.3, C.white]] },
 ];
 export const DEF_BY_ID: Record<string, Def> = Object.fromEntries(DEFS.map(d => [d.id, d]));
-export const WALLS = [{ id: 'sage', name: '연두', c: '#a8c293' }, { id: 'cream', name: '크림', c: '#f1e3c3' }, { id: 'sky', name: '하늘', c: '#a9d0e8' }, { id: 'pink', name: '분홍', c: '#f2c4cf' }, { id: 'lavender', name: '보라', c: '#cdbfe6' }, { id: 'mint', name: '민트', c: '#b3e0cf' }];
-export const FLOORS = [{ id: 'oak', name: '밝은 나무', c: '#f0b36b' }, { id: 'walnut', name: '진한 나무', c: '#a8714a' }, { id: 'light', name: '연한 나무', c: '#f3dcae' }, { id: 'gray', name: '회색', c: '#b9bec6' }, { id: 'tile', name: '타일', c: '#d8e8ee' }, { id: 'grass', name: '잔디', c: '#9ccf7a' }];
+export const FURNITURE_PRICE = 10; // 가구(소품·벽 장식 포함) 1개를 새로 놓을 때 쓰는 포인트 (치워도 돌려받지 않는 소모형)
+export const WALLS = [
+  { id: 'sage', name: '연두', c: '#a8c293' }, { id: 'cream', name: '크림', c: '#f1e3c3' }, { id: 'sky', name: '하늘', c: '#a9d0e8' }, { id: 'pink', name: '분홍', c: '#f2c4cf' },
+  { id: 'lavender', name: '보라', c: '#cdbfe6' }, { id: 'mint', name: '민트', c: '#b3e0cf' }, { id: 'white', name: '하양', c: '#f4f4ef' }, { id: 'butter', name: '노랑', c: '#f6e39a' },
+  { id: 'coral', name: '살구', c: '#f0b29a' }, { id: 'denim', name: '남청', c: '#8fa6c9' }];
+export const FLOORS = [
+  { id: 'oak', name: '밝은 나무', c: '#f0b36b' }, { id: 'walnut', name: '진한 나무', c: '#a8714a' }, { id: 'light', name: '연한 나무', c: '#f3dcae' }, { id: 'gray', name: '회색', c: '#b9bec6' },
+  { id: 'tile', name: '하늘 타일', c: '#d8e8ee' }, { id: 'grass', name: '잔디', c: '#9ccf7a' }, { id: 'white', name: '하양', c: '#f1f1ee' }, { id: 'rose', name: '분홍', c: '#f2c7d0' },
+  { id: 'blue', name: '파랑', c: '#b9d4ee' }, { id: 'charcoal', name: '짙은 회색', c: '#5f636c' }];
+export const PATTERNS = [{ id: 'plank', name: '마루' }, { id: 'tile', name: '타일' }, { id: 'checker', name: '체크' }, { id: 'plain', name: '민무늬' }] as const;
+export type PatternId = (typeof PATTERNS)[number]['id'];
+const HEX = /^#[0-9a-fA-F]{6}$/;
+export const isWallColor = (v: string) => WALLS.some(w => w.id === v) || HEX.test(v);   // 준비된 색 이름 또는 직접 고른 #rrggbb
+export const isFloorColor = (v: string) => FLOORS.some(f => f.id === v) || HEX.test(v);
+export const isPattern = (v: string): v is PatternId => PATTERNS.some(p => p.id === v);
+export const wallHex = (v: string) => (HEX.test(v) ? v : (WALLS.find(w => w.id === v) || WALLS[0]).c);
+export const floorHex = (v: string) => (HEX.test(v) ? v : (FLOORS.find(f => f.id === v) || FLOORS[0]).c);
 
 // 방에 놓인 가구 한 개. 바닥 가구는 x,y,z,r(회전 0~3 = 0·90·180·270도), 벽 장식은 wall('L'|'R'),pos,level
 export type Item = { uid: string; t: string; x: number; y: number; z: number; r: number; wall?: 'L' | 'R'; pos?: number; level?: number };

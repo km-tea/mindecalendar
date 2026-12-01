@@ -170,3 +170,17 @@
 @media(prefers-reduced-motion:reduce){.fx-fall,.fx-visitor img{animation:none}}
 .pt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:8px 0 14px}.pt-stu{display:flex;align-items:center;gap:8px;border:2px solid #e3ebe0;border-radius:14px;padding:8px 10px;cursor:pointer;background:#fbfcfa}.pt-stu.on{border-color:#2da45b;background:#eef8f0}.pt-stu span{font-weight:700;flex:1}.pt-stu small{color:var(--muted)}
 .pt-send{display:grid;gap:12px;background:#f6faf6;border:1px solid #dcebdf;border-radius:18px;padding:14px}
+.fp-img.a-bow{animation:fpbow .9s ease-in-out 1}.fp-img.a-shiver{animation:fpshiver .09s linear 14}.fp-img.a-puff{animation:fppuff .8s ease-out 1}.fp-img.a-wobble{animation:fpwobble .5s ease-in-out 3}.fp-img.a-sit{animation:fpsit .5s ease-out 1 forwards}.fp-img.a-nap{animation:fpnap 1.6s ease-in-out infinite}.fp-img.a-clap{animation:fpclap .22s ease-in-out 8}.fp-img.a-flip{animation:fpflip .9s ease-in-out 1}.fp-img.a-slump{animation:fpslump 1.6s ease-in-out 1 forwards}.fp-img.a-stomp{animation:fpstomp .22s ease-in-out 6}
+@keyframes fpbow{0%,100%{transform:rotate(0)}45%{transform:rotate(16deg) translateY(4px)}}
+@keyframes fpshiver{0%,100%{transform:translateX(-1.5px) scale(.96)}50%{transform:translateX(1.5px) scale(.96)}}
+@keyframes fppuff{0%,100%{transform:scale(1)}40%{transform:scale(1.18) translateY(-6px)}}
+@keyframes fpwobble{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(10deg)}}
+@keyframes fpsit{to{transform:scaleY(.86) translateY(4px)}}
+@keyframes fpnap{0%,100%{transform:scaleY(.88) rotate(-6deg) translateY(4px)}50%{transform:scaleY(.9) rotate(-3deg) translateY(2px)}}
+@keyframes fpclap{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.9) translateY(-3px)}}
+@keyframes fpflip{0%{transform:translateY(0) rotate(0)}50%{transform:translateY(-26px) rotate(180deg)}100%{transform:translateY(0) rotate(360deg)}}
+@keyframes fpslump{0%{transform:none}100%{transform:scaleY(.86) rotate(-5deg) translateY(5px)}}
+@keyframes fpstomp{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.fp-pt{position:absolute;bottom:55%;font-size:18px;pointer-events:none;z-index:5;opacity:0;animation:fppt 2.2s ease-out forwards}
+@keyframes fppt{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1}100%{transform:translateY(-70px) scale(1.15) rotate(12deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){.fp-pt{animation:none}}
