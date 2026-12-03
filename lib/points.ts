@@ -8,13 +8,12 @@ export function streakOf(dates:string[],today:string){
  for(let i=0;i<60;i++,d--){const s=new Date(d*86400000).toISOString().slice(0,10);if(isWeekend(s)){if(set.has(s))n++;continue}if(set.has(s))n++;else break}
  return n;
 }
-// 하루 첫 마음 기록 보상 (하루 한 번만). 날씨 종류와 상관없이 같은 포인트를 줍니다.
+// 마음 기록 1번마다 보상(기록은 하루 2번까지 저장되므로 하루 최대 2번). 날씨 종류와 상관없이 같은 포인트를 줍니다. 연속 기록 보너스는 하루에 한 번만 줘요.
 export async function awardDailyRecord(studentId:string){
  const t=await sql`SELECT to_char(NOW() AT TIME ZONE 'Asia/Seoul','YYYY-MM-DD') AS d`;const today=t[0].d as string;
- const ins=await sql`INSERT INTO point_ledger(student_id,amount,reason,ref_date) VALUES(${studentId},${POINTS.daily},'daily_record',${today}::date) ON CONFLICT DO NOTHING RETURNING id`;
- if(!ins.length)return {points:0,bonus:0,streak:0};
+ await sql`INSERT INTO point_ledger(student_id,amount,reason,ref_date) VALUES(${studentId},${POINTS.daily},'record',${today}::date)`;
  const rows=await sql`SELECT DISTINCT to_char(recorded_at AT TIME ZONE 'Asia/Seoul','YYYY-MM-DD') AS d FROM mood_entries WHERE student_id=${studentId} ORDER BY d DESC LIMIT 70`;
- const streak=streakOf(rows.map(r=>r.d as string),today);const bonus=STREAK_BONUS[streak]||0;
- if(bonus)await sql`INSERT INTO point_ledger(student_id,amount,reason,ref_date) VALUES(${studentId},${bonus},'streak_bonus',${today}::date) ON CONFLICT DO NOTHING`;
+ const streak=streakOf(rows.map(r=>r.d as string),today);let bonus=STREAK_BONUS[streak]||0;
+ if(bonus){const b=await sql`INSERT INTO point_ledger(student_id,amount,reason,ref_date) VALUES(${studentId},${bonus},'streak_bonus',${today}::date) ON CONFLICT DO NOTHING RETURNING id`;if(!b.length)bonus=0} // 오늘 이미 받았다면 두 번째 기록에서는 다시 주지 않아요
  return {points:POINTS.daily,bonus,streak};
 }

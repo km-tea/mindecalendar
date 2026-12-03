@@ -39,7 +39,7 @@ export function GardenPanel({g}:{g:GardenApi}){
    <div><div className="fx-eyebrow">SEED GARDEN · 씨앗 키우기</div><h2 className="fx-h" style={{margin:0}}>나의 씨앗 밭</h2></div>
    <div className="gd-points" title="마음을 기록하면 받는 포인트">🌟 {st.points}점</div></div>
   {st.gifts.length>0&&<div className="gd-gift" role="status"><span>🎁</span><div><b>선생님이 포인트를 보냈어요!</b>{st.gifts.map(x=><div key={x.id}>🌟 +{x.amount}점{x.note?` · ${x.note}`:''}</div>)}</div><button type="button" className="btn secondary" onClick={g.ack}>확인</button></div>}
-  <p className="muted" style={{margin:'6px 0 12px'}}>마음 날씨를 기록하면 포인트를 받아요 (하루 첫 기록 +{POINTS.daily}점, 연속 기록 보너스!). 포인트로 물·거름·햇빛을 주면 씨앗이 자라서 <b>학교 가는 날 {GROW_DAYS}일(약 보름)</b> 동안 꾸준히 돌보면 열매가 열려요. 돌보지 못한 날이 있어도 시들지 않으니 천천히 키워요 🌿</p>
+  <p className="muted" style={{margin:'6px 0 12px'}}>마음 날씨를 기록하면 포인트를 받아요 (기록할 때마다 +{POINTS.daily}점, 연속 기록 보너스!). 포인트로 물·거름·햇빛을 주면 씨앗이 자라서 <b>학교 가는 날 {GROW_DAYS}일(약 보름)</b> 동안 꾸준히 돌보면 열매가 열려요. 돌보지 못한 날이 있어도 시들지 않으니 천천히 키워요 🌿</p>
   {cur&&seed?<div className="gd-care">
    <div className="row" style={{borderBottom:0,padding:'0 0 6px'}}><strong>{seed.name} <span className="muted">· {STAGE_NAMES[stage]}</span></strong><span className="muted">성장 {Math.min(cur.growth,seed.need)}/{seed.need}</span></div>
    <div className="fx-bar"><div style={{width:`${Math.min(100,cur.growth/seed.need*100)}%`}}/></div>
