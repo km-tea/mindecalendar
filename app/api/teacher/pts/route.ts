@@ -19,7 +19,7 @@ export async function GET(req:NextRequest){
   SELECT s.id,s.display_name,
    (SELECT json_build_object('id',r.id,'month',r.month,'created_at',r.created_at,'result',r.result) FROM pts_results r WHERE r.student_id=s.id ORDER BY r.created_at DESC LIMIT 1) AS latest,
    EXISTS(SELECT 1 FROM pts_results r WHERE r.student_id=s.id AND r.month=to_char(NOW() AT TIME ZONE 'Asia/Seoul','YYYY-MM')) AS done_this_month,
-   EXISTS(SELECT 1 FROM pts_unlocks u WHERE u.student_id=s.id AND u.used_at IS NULL) AS unlocked,
+   EXISTS(SELECT 1 FROM pts_unlocks u WHERE u.student_id=s.id AND u.used_at IS NULL AND to_char(u.created_at AT TIME ZONE 'Asia/Seoul','YYYY-MM')=to_char(NOW() AT TIME ZONE 'Asia/Seoul','YYYY-MM')) AS unlocked,
    (SELECT COUNT(*)::int FROM pts_results r WHERE r.student_id=s.id) AS total
   FROM students s WHERE s.classroom_id=${cid!} ORDER BY s.display_name`;
  return NextResponse.json({month:(await sql`SELECT to_char(NOW() AT TIME ZONE 'Asia/Seoul','YYYY-MM') AS m`)[0].m,students:rows});
@@ -30,8 +30,8 @@ export async function POST(req:NextRequest){
  try{
   const p=z.object({studentId:z.string().uuid().optional(),classroomId:z.string().uuid().optional()}).refine(v=>!!v.studentId!==!!v.classroomId).parse(await req.json());
   const r=p.studentId
-   ? await sql`INSERT INTO pts_unlocks(student_id) SELECT s.id FROM students s JOIN classrooms c ON c.id=s.classroom_id WHERE s.id=${p.studentId} AND c.teacher_id=${user!.id} AND EXISTS(SELECT 1 FROM pts_results r WHERE r.student_id=s.id AND r.month=to_char(NOW() AT TIME ZONE 'Asia/Seoul','YYYY-MM')) AND NOT EXISTS(SELECT 1 FROM pts_unlocks u WHERE u.student_id=s.id AND u.used_at IS NULL) RETURNING id`
-   : await sql`INSERT INTO pts_unlocks(student_id) SELECT s.id FROM students s JOIN classrooms c ON c.id=s.classroom_id WHERE c.id=${p.classroomId!} AND c.teacher_id=${user!.id} AND EXISTS(SELECT 1 FROM pts_results r WHERE r.student_id=s.id AND r.month=to_char(NOW() AT TIME ZONE 'Asia/Seoul','YYYY-MM')) AND NOT EXISTS(SELECT 1 FROM pts_unlocks u WHERE u.student_id=s.id AND u.used_at IS NULL) RETURNING id`;
+   ? await sql`INSERT INTO pts_unlocks(student_id) SELECT s.id FROM students s JOIN classrooms c ON c.id=s.classroom_id WHERE s.id=${p.studentId} AND c.teacher_id=${user!.id} AND EXISTS(SELECT 1 FROM pts_results r WHERE r.student_id=s.id AND r.month=to_char(NOW() AT TIME ZONE 'Asia/Seoul','YYYY-MM')) AND NOT EXISTS(SELECT 1 FROM pts_unlocks u WHERE u.student_id=s.id AND u.used_at IS NULL AND to_char(u.created_at AT TIME ZONE 'Asia/Seoul','YYYY-MM')=to_char(NOW() AT TIME ZONE 'Asia/Seoul','YYYY-MM')) RETURNING id`
+   : await sql`INSERT INTO pts_unlocks(student_id) SELECT s.id FROM students s JOIN classrooms c ON c.id=s.classroom_id WHERE c.id=${p.classroomId!} AND c.teacher_id=${user!.id} AND EXISTS(SELECT 1 FROM pts_results r WHERE r.student_id=s.id AND r.month=to_char(NOW() AT TIME ZONE 'Asia/Seoul','YYYY-MM')) AND NOT EXISTS(SELECT 1 FROM pts_unlocks u WHERE u.student_id=s.id AND u.used_at IS NULL AND to_char(u.created_at AT TIME ZONE 'Asia/Seoul','YYYY-MM')=to_char(NOW() AT TIME ZONE 'Asia/Seoul','YYYY-MM')) RETURNING id`;
   return NextResponse.json({ok:true,opened:r.length});
  }catch{return NextResponse.json({error:'설문을 열지 못했습니다.'},{status:400});}
 }
