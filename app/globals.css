@@ -184,3 +184,11 @@
 .fp-pt{position:absolute;bottom:55%;font-size:18px;pointer-events:none;z-index:5;opacity:0;animation:fppt 2.2s ease-out forwards}
 @keyframes fppt{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1}100%{transform:translateY(-70px) scale(1.15) rotate(12deg);opacity:0}}
 @media(prefers-reduced-motion:reduce){.fp-pt{animation:none}}
+
+/* 교사: 오늘의 마음 기록 모아 보기 */
+.td-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.td-card{display:block;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:14px;padding:10px 12px;cursor:pointer;font:inherit;color:inherit}
+.td-card:hover{border-color:#9ac9a8}.td-card.sel{border:2px solid var(--accent);background:#f1f8f2;padding:9px 11px}.td-card.empty{background:#fafaf8;color:var(--muted)}
+.td-name{display:flex;justify-content:space-between;gap:6px;margin-bottom:4px}
+.td-entry{display:flex;gap:6px;align-items:flex-start;font-size:13px;margin-top:3px}.td-wx{font-size:20px;line-height:1.1}
+.td-emo{display:block;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:104px}
