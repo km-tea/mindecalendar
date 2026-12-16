@@ -9,11 +9,11 @@ const dayKey=(s:string|Date)=>new Date(s).toLocaleDateString('sv-SE',{timeZone:K
 const hhmm=(s:string)=>new Intl.DateTimeFormat('ko-KR',{timeStyle:'short',timeZone:KST}).format(new Date(s));
 const HEAD=['일','월','화','수','목','금','토'];
 
-export default function StudentMonthCalendar({studentId,name}:{studentId:string;name:string}){
- const today=dayKey(new Date());
- const [ym,setYm]=useState<{y:number;m:number}>({y:Number(today.slice(0,4)),m:Number(today.slice(5,7))});
+export default function StudentMonthCalendar({studentId,name,initialDate}:{studentId:string;name:string;initialDate?:string}){
+ const today=dayKey(new Date());const start=initialDate&&/^\d{4}-\d{2}-\d{2}$/.test(initialDate)?initialDate:today; // 오늘의 기록에서 과거 날짜 카드를 눌러 열었다면 그 날짜의 달로 시작해요
+ const [ym,setYm]=useState<{y:number;m:number}>({y:Number(start.slice(0,4)),m:Number(start.slice(5,7))});
  const [entries,setEntries]=useState<Entry[]|null>(null);const [err,setErr]=useState(false);
- const [pick,setPick]=useState(today);
+ const [pick,setPick]=useState(start);
  const month=`${ym.y}-${String(ym.m).padStart(2,'0')}`;
  useEffect(()=>{let live=true;setEntries(null);setErr(false);
   fetch(`/api/moods/calendar?month=${month}&studentId=${studentId}`).then(r=>r.ok?r.json():Promise.reject()).then(d=>{if(live)setEntries(d)}).catch(()=>{if(live){setEntries([]);setErr(true)}});
